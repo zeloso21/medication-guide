@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#16a34a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <title>복약 안내</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, 'Malgun Gothic', sans-serif; background: #f0fdf4; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* 헤더 */
+    .header { background: linear-gradient(135deg, #15803d 0%, #16a34a 60%, #15803d 100%); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 12px rgba(0,80,0,.25); flex-shrink: 0; }
+    .header h1 { font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+    .header-date { margin-left: auto; font-size: 11px; opacity: .85; text-align: right; line-height: 1.4; }
+
+    /* 탭바 */
+    .tabbar { display: flex; background: white; border-bottom: 2px solid #dcfce7; flex-shrink: 0; }
+    .tab { flex: 1; padding: 12px 8px; text-align: center; font-size: 13px; font-weight: 600; color: #6b7280; cursor: pointer; border-bottom: 3px solid transparent; transition: all .2s; }
+    .tab.active { color: #16a34a; border-bottom-color: #16a34a; }
+
+    /* 본문 */
+    .main { flex: 1; overflow-y: auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* 카드 */
+    .card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.07); margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; color: #15803d; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+
+    /* 폼 */
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 7px; display: block; letter-spacing: .3px; }
+    .form-input { width: 100%; padding: 11px 14px; border: 1.5px solid #d1fae5; border-radius: 10px; font-size: 14px; outline: none; background: #f9fffe; transition: border-color .2s; color: #111827; }
+    .form-input:focus { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.1); }
+
+    /* 주기 버튼 */
+    .freq-btns { display: flex; gap: 8px; }
+    .freq-btn { flex: 1; padding: 11px 6px; border: 2px solid #d1fae5; border-radius: 10px; background: white; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; text-align: center; transition: all .15s; }
+    .freq-btn.active { background: #16a34a; border-color: #16a34a; color: white; box-shadow: 0 3px 8px rgba(22,163,74,.3); }
+
+    /* 기간 셀렉트 */
+    .form-select { width: 100%; padding: 11px 14px; border: 1.5px solid #d1fae5; border-radius: 10px; font-size: 14px; background: #f9fffe; outline: none; color: #111827; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+    /* 알람 시간 슬롯 */
+    .time-slots { display: flex; flex-direction: column; gap: 8px; }
+    .time-slot { display: flex; align-items: center; gap: 10px; background: #f0fdf4; padding: 9px 12px; border-radius: 10px; }
+    .time-slot-label { font-size: 12px; font-weight: 700; color: #15803d; min-width: 36px; }
+    .time-input { flex: 1; padding: 7px 10px; border: 1.5px solid #d1fae5; border-radius: 8px; font-size: 15px; outline: none; background: white; color: #111827; }
+    .time-input:focus { border-color: #16a34a; }
+
+    /* 버튼 */
+    .btn { padding: 13px 20px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; border: none; transition: all .15s; width: 100%; }
+    .btn-primary { background: linear-gradient(135deg, #16a34a, #15803d); color: white; box-shadow: 0 4px 14px rgba(22,163,74,.35); }
+    .btn-primary:active { transform: translateY(1px); box-shadow: 0 2px 6px rgba(22,163,74,.2); }
+    .btn-secondary { background: #f3f4f6; color: #374151; margin-top: 8px; }
+
+    /* 약 카드 (목록) */
+    .med-card { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 12px; border-left: 4px solid #16a34a; }
+    .med-card.expired { border-left-color: #9ca3af; }
+    .med-name { font-size: 16px; font-weight: 800; color: #111827; margin-bottom: 5px; }
+    .med-meta { font-size: 12px; color: #6b7280; margin-bottom: 10px; line-height: 1.6; }
+    .taken-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .taken-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+    .taken-badge.done { background: #dcfce7; color: #15803d; cursor: default; }
+    .taken-badge.pending { background: #fef3c7; color: #92400e; }
+    .taken-badge.pending:active { opacity: .7; }
+    .med-actions { display: flex; gap: 8px; }
+    .btn-sm { padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; }
+    .btn-edit { background: #dbeafe; color: #1d4ed8; }
+    .btn-delete { background: #fee2e2; color: #dc2626; }
+
+    /* 빈 상태 */
+    .empty-state { text-align: center; padding: 48px 20px; color: #9ca3af; }
+    .empty-icon { font-size: 52px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; line-height: 1.7; }
+
+    /* 건강 사진 */
+    .health-photo-wrap { border-radius: 16px; overflow: hidden; position: relative; height: 170px; margin-top: 4px; background: linear-gradient(135deg, #bbf7d0, #a7f3d0); }
+    .health-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .health-photo-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(to top, rgba(0,50,0,.65) 0%, transparent 100%); }
+    .health-msg { font-size: 13px; font-weight: 700; color: white; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
+
+    /* 알람 팝업 */
+    .alarm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
+    .alarm-overlay.show { display: flex; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    .alarm-card { background: white; border-radius: 24px; padding: 32px 24px 24px; text-align: center; width: 100%; max-width: 340px; box-shadow: 0 24px 64px rgba(0,0,0,.4); }
+    .alarm-pill-icon { font-size: 52px; animation: bounce .9s infinite; margin-bottom: 10px; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .alarm-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; letter-spacing: .5px; }
+    .alarm-msg { font-size: 19px; font-weight: 800; color: #111827; margin-bottom: 6px; line-height: 1.45; white-space: pre-wrap; }
+    .alarm-sub { font-size: 12px; color: #9ca3af; margin-bottom: 24px; }
+    .alarm-btns { display: flex; gap: 10px; }
+    .btn-taken { flex: 2; padding: 15px; background: linear-gradient(135deg,#16a34a,#15803d); color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(22,163,74,.35); }
+    .btn-later { flex: 1; padding: 15px; background: #f3f4f6; color: #374151; border: none; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* 토스트 */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1f2937; color: white; padding: 10px 22px; border-radius: 24px; font-size: 13px; font-weight: 600; z-index: 200; display: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+    .toast.show { display: block; animation: toastIn .25s ease; }
+    @keyframes toastIn { from{opacity:0;bottom:14px}to{opacity:1;bottom:24px} }
+  </style>
+</head>
+<body>
+
+<!-- 알람 팝업 -->
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-card">
+    <div class="alarm-pill-icon">💊</div>
+    <div class="alarm-label" id="alarmLabel"></div>
+    <div class="alarm-msg" id="alarmMsg"></div>
+    <div class="alarm-sub" id="alarmSub"></div>
+    <div class="alarm-btns">
+      <button class="btn-taken" onclick="confirmTaken()">네, 먹었어요 ✓</button>
+      <button class="btn-later" onclick="dismissAlarm()">나중에</button>
+    </div>
+  </div>
+</div>
+
+<!-- 헤더 -->
+<div class="header">
+  <span style="font-size:26px">💊</span>
+  <h1>복약 안내</h1>
+  <div class="header-date" id="headerDate"></div>
+</div>
+
+<!-- 탭 -->
+<div class="tabbar">
+  <div class="tab active" id="tab-home" onclick="showTab('home')">➕ 약 추가</div>
+  <div class="tab" id="tab-list" onclick="showTab('list')">📋 내 약 목록</div>
+</div>
+
+<div class="main">
+
+  <!-- 약 추가/수정 탭 -->
+  <div class="page active" id="page-home">
+    <div class="card">
+      <div class="card-title">💊 <span id="formTitle">복약 등록</span></div>
+
+      <div class="form-group">
+        <label class="form-label">약 이름</label>
+        <input class="form-input" id="medName" type="text" placeholder="예: 혈압약, 당뇨약, 비타민">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">복용 주기</label>
+        <div class="freq-btns">
+          <button class="freq-btn active" id="freq-1" onclick="setFreq(1)">1일 1회</button>
+          <button class="freq-btn" id="freq-2" onclick="setFreq(2)">1일 2회</button>
+          <button class="freq-btn" id="freq-3" onclick="setFreq(3)">1일 3회</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">알람 시간</label>
+        <div class="time-slots" id="timeSlots"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">복용 기간</label>
+        <select class="form-select" id="medPeriod">
+          <option value="forever">종료 시까지 (계속 복용)</option>
+          <option value="1m">1개월</option>
+          <option value="3m">3개월</option>
+          <option value="6m">6개월</option>
+          <option value="12m">12개월</option>
+        </select>
+      </div>
+
+      <input type="hidden" id="editingId">
+      <button class="btn btn-primary" onclick="saveMed()">💾 저장하기</button>
+      <button class="btn btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display:none">취소</button>
+    </div>
+
+    <div class="health-photo-wrap">
+      <img class="health-photo" id="healthPhoto" src="" alt="건강 사진">
+      <div class="health-photo-overlay">
+        <div class="health-msg" id="healthMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 약 목록 탭 -->
+  <div class="page" id="page-list">
+    <div id="medList"></div>
+    <div class="health-photo-wrap" style="margin-top:8px">
+      <img class="health-photo" id="healthPhoto2" src="" alt="건강 사진">
+      <div class="health-photo-overlay">
+        <div class="health-msg" id="healthMsg2"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 상수 ──────────────────────────────────────────────
+const DEFAULT_TIMES = { 1: ['08:00'], 2: ['08:00', '20:00'], 3: ['08:00', '13:00', '20:00'] };
+const TIME_LABELS   = { 1: ['아침'], 2: ['아침', '저녁'], 3: ['아침', '점심', '저녁'] };
+const PERIOD_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
+const HEALTH_PHOTOS = [
+  { url: 'https://images.unsplash.com/photo-1490818387583-1baba5e638af?w=700&q=80', msg: '🥗 균형 잡힌 식사가 건강의 시작입니다' },
+  { url: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=700&q=80', msg: '🏃 꾸준한 운동이 면역력을 높여줍니다' },
+  { url: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=700&q=80', msg: '🧘 규칙적인 생활리듬이 건강의 비결' },
+  { url: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=700&q=80', msg: '🌿 제때 드시는 약이 건강을 지킵니다' },
+  { url: 'https://images.unsplash.com/photo-1559181567-c3190ca9be46?w=700&q=80', msg: '🍎 오늘도 건강하고 활기찬 하루 되세요' },
+  { url: 'https://images.unsplash.com/photo-1447452001602-7090c7ab2db3?w=700&q=80', msg: '☀️ 작은 습관이 큰 건강을 만듭니다' },
+  { url: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=700&q=80', msg: '💧 충분한 수분 섭취를 잊지 마세요' },
+];
+
+// ── 상태 ──────────────────────────────────────────────
+let meds = JSON.parse(localStorage.getItem('meds_v2') || '[]');
+let currentFreq  = 1;
+let currentTimes = [...DEFAULT_TIMES[1]];
+let pendingAlarm = null;   // { med, timeIdx, dateKey }
+let checkTimer   = null;
+
+// ── 시작 ──────────────────────────────────────────────
+window.onload = () => {
+  updateDate();
+  setInterval(updateDate, 30000);
+  renderTimeSlots();
+  renderMedList();
+  loadHealthPhoto();
+  requestNotifPermission();
+  registerSW();
+  startAlarmLoop();
+
+  // URL 파라미터로 SW에서 알람 전달받은 경우
+  const params = new URLSearchParams(location.search);
+  if (params.get('alarm')) {
+    const [medId, timeIdx, dateKey] = params.get('alarm').split(':');
+    const med = meds.find(m => m.id === medId);
+    if (med) setTimeout(() => showAlarmPopup(med, parseInt(timeIdx), dateKey), 500);
+    history.replaceState({}, '', location.pathname);
+  }
+};
+
+function updateDate() {
+  const now = new Date();
+  const line1 = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+  const line2 = now.toLocaleDateString('ko-KR', { weekday: 'long' });
+  document.getElementById('headerDate').innerHTML = `${line1}<br>${line2}`;
+}
+
+// ── 서비스워커 등록 ───────────────────────────────────
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => syncToSW())
+    .catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data.type === 'MARK_TAKEN') {
+      markTaken(e.data.medId, e.data.timeIdx, e.data.dateKey, true);
+    }
+  });
+}
+
+function syncToSW() {
+  navigator.serviceWorker.ready.then(reg => {
+    if (reg.active) reg.active.postMessage({ type: 'SET_MEDS', meds });
+  });
+}
+
+// ── 알람 권한 ─────────────────────────────────────────
+async function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+}
+
+// ── 알람 체크 루프 (1분마다) ──────────────────────────
+function startAlarmLoop() {
+  clearInterval(checkTimer);
+  checkTimer = setInterval(checkAlarms, 60000);
+  checkAlarms();
+}
+
+function checkAlarms() {
+  const now    = new Date();
+  const today  = fmtDate(now);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  for (const med of meds) {
+    if (!med.active) continue;
+    if (med.endDate && today > med.endDate) continue;
+
+    med.times.forEach((timeStr, idx) => {
+      const [h, m] = timeStr.split(':').map(Number);
+      const base   = h * 60 + m;
+      const diff   = nowMin - base;
+      const taken  = (med.takenToday[today] || [])[idx];
+      if (taken) return;
+
+      // 정각 + 20분 간격으로 최대 6회(120분)까지 재알람
+      if (diff >= 0 && diff % 20 === 0 && diff <= 120) {
+        triggerAlarm(med, idx, today);
+      }
+    });
+  }
+}
+
+function triggerAlarm(med, timeIdx, dateKey) {
+  // 브라우저 알림 (백그라운드 대응)
+  if (Notification.permission === 'granted') {
+    const label   = TIME_LABELS[med.times.length][timeIdx];
+    const dateStr = dateKey.slice(2).replace(/-/g, '.');
+    const body    = med.times.length === 1
+      ? `${dateStr} ${med.name} 드셨습니까?`
+      : `${label} ${med.name} 드셨습니까?`;
+
+    navigator.serviceWorker.ready.then(reg => {
+      reg.showNotification('💊 복약 안내', {
+        body,
+        icon: './icon-192.png',
+        tag:  `med-${med.id}-${timeIdx}-${dateKey}`,
+        requireInteraction: true,
+        data: { medId: med.id, timeIdx, dateKey },
+        actions: [
+          { action: 'taken', title: '✓ 먹었어요' },
+          { action: 'later', title: '나중에' },
+        ],
+      });
+    }).catch(() => {
+      // service worker 없으면 기본 Notification
+      new Notification('💊 복약 안내', { body, tag: `med-${med.id}-${timeIdx}` });
+    });
+  }
+
+  // 앱이 열려 있으면 인앱 팝업도 표시
+  if (document.visibilityState === 'visible') {
+    showAlarmPopup(med, timeIdx, dateKey);
+  }
+}
+
+function showAlarmPopup(med, timeIdx, dateKey) {
+  const label   = TIME_LABELS[med.times.length][timeIdx];
+  const dateStr = dateKey.slice(2).replace(/-/g, '.');
+  const msg     = med.times.length === 1
+    ? `${med.name}\n드셨습니까?`
+    : `${label} ${med.name}\n드셨습니까?`;
+
+  pendingAlarm = { med, timeIdx, dateKey };
+  document.getElementById('alarmLabel').textContent = `${dateStr} · ${label}약 알림`;
+  document.getElementById('alarmMsg').textContent   = msg;
+  document.getElementById('alarmSub').textContent   = '안 누르시면 20분 후 다시 알려드릴게요';
+  document.getElementById('alarmOverlay').classList.add('show');
+}
+
+function confirmTaken() {
+  if (!pendingAlarm) return;
+  markTaken(pendingAlarm.med.id, pendingAlarm.timeIdx, pendingAlarm.dateKey);
+  document.getElementById('alarmOverlay').classList.remove('show');
+  pendingAlarm = null;
+  showToast('✅ 복약 완료!');
+}
+
+function dismissAlarm() {
+  document.getElementById('alarmOverlay').classList.remove('show');
+  pendingAlarm = null;
+}
+
+function markTaken(medId, timeIdx, dateKey, silent) {
+  const med = meds.find(m => m.id === medId);
+  if (!med) return;
+  if (!med.takenToday[dateKey]) med.takenToday[dateKey] = new Array(med.times.length).fill(false);
+  med.takenToday[dateKey][timeIdx] = true;
+  saveMeds();
+  renderMedList();
+  syncToSW();
+  if (!silent) showToast('✅ 복약 완료!');
+}
+
+// ── 약 추가/수정 폼 ───────────────────────────────────
+function setFreq(n) {
+  currentFreq  = n;
+  currentTimes = [...DEFAULT_TIMES[n]];
+  [1, 2, 3].forEach(i =>
+    document.getElementById(`freq-${i}`).classList.toggle('active', i === n)
+  );
+  renderTimeSlots();
+}
+
+function renderTimeSlots() {
+  const labels = TIME_LABELS[currentFreq];
+  document.getElementById('timeSlots').innerHTML = labels.map((lbl, i) => `
+    <div class="time-slot">
+      <span class="time-slot-label">${lbl}</span>
+      <input class="time-input" type="time" value="${currentTimes[i]}"
+             oninput="currentTimes[${i}]=this.value">
+    </div>
+  `).join('');
+}
+
+function saveMed() {
+  const name = document.getElementById('medName').value.trim();
+  if (!name) { showToast('약 이름을 입력해주세요'); return; }
+
+  const editingId = document.getElementById('editingId').value;
+  const activeCnt = meds.filter(m => m.active).length;
+  if (!editingId && activeCnt >= 10) { showToast('최대 10개까지 등록 가능합니다'); return; }
+
+  const period = document.getElementById('medPeriod').value;
+  const start  = fmtDate(new Date());
+  let endDate  = null;
+  if (period !== 'forever') {
+    const d = new Date();
+    d.setMonth(d.getMonth() + PERIOD_MONTHS[period]);
+    endDate = fmtDate(d);
+  }
+
+  if (editingId) {
+    const idx = meds.findIndex(m => m.id === editingId);
+    if (idx !== -1) {
+      meds[idx] = { ...meds[idx], name, times: [...currentTimes], period, endDate };
+    }
+    cancelEdit();
+    showToast('✏️ 수정되었습니다');
+  } else {
+    meds.push({
+      id:         Date.now().toString(),
+      name,
+      times:      [...currentTimes],
+      period,
+      startDate:  start,
+      endDate,
+      takenToday: {},
+      active:     true,
+    });
+    showToast('💊 등록되었습니다');
+  }
+
+  saveMeds();
+  renderMedList();
+  syncToSW();
+  startAlarmLoop();
+
+  // 폼 초기화 후 목록으로
+  document.getElementById('medName').value = '';
+  document.getElementById('medPeriod').value = 'forever';
+  setFreq(1);
+  showTab('list');
+}
+
+function editMed(id) {
+  const med = meds.find(m => m.id === id);
+  if (!med) return;
+  document.getElementById('editingId').value  = id;
+  document.getElementById('formTitle').textContent = '복약 수정';
+  document.getElementById('medName').value    = med.name;
+  document.getElementById('medPeriod').value  = med.period;
+  currentFreq  = med.times.length;
+  currentTimes = [...med.times];
+  [1, 2, 3].forEach(i =>
+    document.getElementById(`freq-${i}`).classList.toggle('active', i === med.times.length)
+  );
+  renderTimeSlots();
+  document.getElementById('cancelBtn').style.display = '';
+  showTab('home');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteMed(id) {
+  if (!confirm('이 약을 삭제하시겠습니까?')) return;
+  meds = meds.filter(m => m.id !== id);
+  saveMeds();
+  renderMedList();
+  syncToSW();
+  showToast('🗑️ 삭제되었습니다');
+}
+
+function cancelEdit() {
+  document.getElementById('editingId').value = '';
+  document.getElementById('formTitle').textContent = '복약 등록';
+  document.getElementById('medName').value = '';
+  document.getElementById('cancelBtn').style.display = 'none';
+  setFreq(1);
+  document.getElementById('medPeriod').value = 'forever';
+}
+
+// ── 목록 렌더링 ───────────────────────────────────────
+function renderMedList() {
+  const today = fmtDate(new Date());
+  const el    = document.getElementById('medList');
+  const active = meds.filter(m => m.active);
+
+  if (!active.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💊</div>
+        <div class="empty-text">등록된 약이 없습니다<br>약 추가 탭에서 등록해주세요</div>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = active.map(med => {
+    const expired = med.endDate && today > med.endDate;
+    const labels  = TIME_LABELS[med.times.length];
+    const taken   = med.takenToday[today] || new Array(med.times.length).fill(false);
+
+    const badges = med.times.map((t, i) => `
+      <span class="taken-badge ${taken[i] ? 'done' : 'pending'}"
+        ${!taken[i] && !expired ? `onclick="markTaken('${med.id}',${i},'${today}')"` : ''}>
+        ${labels[i]} ${t} ${taken[i] ? '✓ 복용' : '미복용'}
+      </span>`).join('');
+
+    const periodTxt = med.period === 'forever'
+      ? '종료 시까지'
+      : `${med.period.replace('m','개월')} · ${med.endDate} 까지`;
+
+    return `
+      <div class="med-card${expired ? ' expired' : ''}">
+        <div class="med-name">💊 ${med.name}${expired ? ' <span style="font-size:11px;color:#9ca3af;font-weight:400">(종료됨)</span>' : ''}</div>
+        <div class="med-meta">1일 ${med.times.length}회 · ${periodTxt}</div>
+        <div class="taken-badges">${badges}</div>
+        <div class="med-actions">
+          <button class="btn-sm btn-edit" onclick="editMed('${med.id}')">✏️ 수정</button>
+          <button class="btn-sm btn-delete" onclick="deleteMed('${med.id}')">🗑️ 삭제</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── 건강 사진 ─────────────────────────────────────────
+function loadHealthPhoto() {
+  const idx   = new Date().getDate() % HEALTH_PHOTOS.length;
+  const photo = HEALTH_PHOTOS[idx];
+  ['healthPhoto', 'healthPhoto2'].forEach(id => {
+    const img = document.getElementById(id);
+    if (!img) return;
+    img.src = photo.url;
+    img.onerror = () => { img.closest('.health-photo-wrap').style.display = 'none'; };
+  });
+  ['healthMsg', 'healthMsg2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = photo.msg;
+  });
+}
+
+// ── 탭 전환 ──────────────────────────────────────────
+function showTab(name) {
+  ['home', 'list'].forEach(n => {
+    document.getElementById(`tab-${n}`).classList.toggle('active', n === name);
+    document.getElementById(`page-${n}`).classList.toggle('active', n === name);
+  });
+  if (name === 'list') renderMedList();
+}
+
+// ── 유틸 ─────────────────────────────────────────────
+function saveMeds() { localStorage.setItem('meds_v2', JSON.stringify(meds)); }
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+let _tt;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
